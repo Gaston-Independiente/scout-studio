@@ -32,7 +32,8 @@ Web de scouting de fútbol. Datos de Sofascore guardados en un Google Sheet («S
 - Hoja `Jugadores`: una fila por jugador·liga·temporada (`id` = `sofaId|ut|season`), stats de Sofascore en JSON. La llena la actualización automática (lunes y jueves 4–5 h) y el botón «Actualizar». Solo trae la temporada actual de cada liga.
 - Hoja `Temporadas`: temporadas anteriores, las llena `Temporadas.gs` («Traer» en Datos).
 - Otras hojas: `_cola`, `_colaTemp`, `Meta`, `_docs` (jugadores a mano y notas), `Fotos365`.
-- La página llama funciones `api*` por POST (doPost). `Temporadas.gs` trae un doPost que permite cualquier `api*`.
+- La página llama funciones `api*` por POST (doPost). `Code.gs` no tiene doPost: el original (con lista fija de funciones permitidas) está en otro archivo del proyecto de Apps Script que no está copiado acá. `Temporadas.gs` (último archivo) trae su propio doPost que permite cualquier `api*`, y es el que vale.
+- En `Jugadores` hay filas con `season` = `base` (carga inicial del 28/10/2026, sin temporada conocida). `apiLiga` las mezcla con las actuales; el selector de temporadas las ignora.
 - Funciones que usa la página: `apiMeta`, `apiLiga(nombre)`, `apiDocs`, `apiSet`, `apiDelete`, `apiSubirImg`, `apiGuardarPdf`, `apiProxyImgs`, `apiFotos`, `apiFotos365`, `apiLigas`, `apiAgregarLiga`, `apiActualizar`, `apiEstado`, `apiAuto`, `apiTemporadas`, `apiLigaTemp(nombre, seasonId)`, `apiTraerTemporada(ut, seasonId)`, `apiEstadoTemp`.
 - Sofascore: temporadas en `/api/v1/unique-tournament/{ut}/seasons`; jugadores de una temporada en `/unique-tournament/{ut}/season/{id}/statistics?limit=100&offset=…&accumulation=total&group=summary`; stats de jugador en `/player/{id}/unique-tournament/{ut}/season/{id}/statistics/overall`.
 

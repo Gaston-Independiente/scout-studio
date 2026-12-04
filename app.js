@@ -1664,6 +1664,8 @@ if(window.matchMedia)try{const re=()=>{if(window.ssApplyTheme&&ssApplyTheme())re
 /* ---------- temporadas (ver datos de temporadas anteriores en comparar, informes y ficha) ---------- */
 S.temp='';let TEMPS=null,TEMPS_P=null;const DS={},DSP={},TVC=new Map();
 const tYear=y=>{y=String(y||'');const m=y.match(/^(\d{2})\/(\d{2})$/);return m?2000+ +m[2]-0.5:(+y||0)};
+/* filas sin temporada conocida (ej. «base», la carga inicial) no se ofrecen */
+function tempLimpia(){if(TEMPS&&TEMPS.ligas&&!TEMPS.__ok){TEMPS.ligas.forEach(l=>l.temps=(l.temps||[]).filter(t=>t.year!=='?'));TEMPS.__ok=1}}
 async function loadTemps(force){
   if(TEMPS&&!force)return TEMPS;if(TEMPS_P)return TEMPS_P;
   TEMPS_P=(async()=>{try{TEMPS=JSON.parse(await GAS('apiTemporadas'))}catch(e){console.error(e);const m=String((e&&e.message)||e);
@@ -1671,11 +1673,11 @@ async function loadTemps(force){
     TEMPS_P=null;return TEMPS})();
   return TEMPS_P}
 /* opciones: «y|2025» = esa temporada en todas las ligas; «n|2025|Torneo Apertura» = solo esa (cuando una liga tiene dos en el mismo año) */
-function tempOpts(){if(!TEMPS||!TEMPS.ligas)return [];const yrs={};
+function tempOpts(){if(!TEMPS||!TEMPS.ligas)return [];tempLimpia();const yrs={};
   TEMPS.ligas.forEach(l=>(l.temps||[]).filter(t=>t.n>0).forEach(t=>{const y=yrs[t.year]=yrs[t.year]||{names:{},multi:false};y.names[t.name]=1;if((l.temps||[]).filter(u=>u.year===t.year&&u.n>0).length>1)y.multi=true}));
   return Object.keys(yrs).sort((a,b)=>tYear(b)-tYear(a)).map(y=>({y,opts:[['y|'+y,y+(yrs[y].multi?' · completa (la última de cada liga)':'')]].concat(yrs[y].multi?Object.keys(yrs[y].names).map(n=>['n|'+y+'|'+n,y+' · '+n]):[])}))}
 function tempLabel(k){k=k==null?S.temp:k;if(!k)return 'Actual';const a=k.split('|');return a[0]==='y'?a[1]:a[1]+' · '+a[2]}
-function tempSeasons(k){const a=k.split('|'),out=[];(TEMPS&&TEMPS.ligas||[]).forEach(l=>{const c=(l.temps||[]).filter(t=>t.n>0&&t.year===a[1]&&(a[0]!=='n'||t.name===a[2]));if(c.length){c.sort((x,y)=>y.id-x.id);out.push({liga:l.nombre,season:c[0].id})}});return out}
+function tempSeasons(k){const a=k.split('|'),out=[];tempLimpia();(TEMPS&&TEMPS.ligas||[]).forEach(l=>{const c=(l.temps||[]).filter(t=>t.n>0&&t.year===a[1]&&(a[0]!=='n'||t.name===a[2]));if(c.length){c.sort((x,y)=>y.id-x.id);out.push({liga:l.nombre,season:c[0].id})}});return out}
 async function ensureTemp(k){if(!k||DS[k])return DS[k];if(DSP[k])return DSP[k];
   DSP[k]=(async()=>{await loadTemps();const ls=tempSeasons(k),docs=[],pd={},orden=((S.meta&&S.meta.ligas)||[]);
     for(const x of ls){try{const r=JSON.parse(await GAS('apiLigaTemp',x.liga,x.season));let o=orden.indexOf(x.liga);if(o<0)o=100+ls.indexOf(x);
@@ -1705,6 +1707,7 @@ function tempEstHTML(){const e=_tEst;if(!e)return '';if(e.error)return /no permi
   return `<b>${esc(e.estado||'Sin pedidos todavía')}</b>${e.enCurso?` · tandas listas: ${e.ok}, pendientes: ${e.pend}${e.err?', con error: '+e.err:''}`:''}${e.errs&&e.errs.length?`<br><span style="color:#a33">${e.errs.map(esc).join('<br>')}</span>`:''}`}
 function tempDatosHTML(){if(!TEMPS){loadTemps().then(()=>{const p=document.getElementById('tPanel');if(p)p.outerHTML=tempDatosHTML()})}
   setTimeout(tempEstRefresh,80);
+  tempLimpia();
   const body=!TEMPS?'<p class="small">Leyendo temporadas…</p>':TEMPS.err?`<p class="small" style="color:var(--bad)">${esc(TEMPS.err)}</p>`:
    `<div style="overflow:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:0"><thead><tr style="text-align:left;color:var(--muted);font-size:11px;letter-spacing:.1em;text-transform:uppercase"><th>Liga</th><th>Cargadas</th><th>Traer otra temporada</th></tr></thead><tbody>${TEMPS.ligas.map(l=>{const ok=(l.temps||[]).filter(t=>t.n>0),no=(l.temps||[]).filter(t=>!t.actual);
      return `<tr style="border-top:1px solid var(--line)"><td style="padding:8px 4px"><b>${esc(l.nombre)}</b></td><td class="small">${ok.length?ok.map(t=>`${esc(t.year)}${t.name&&!/\d{4}/.test(t.name)?' '+esc(t.name):''} (${int(t.n)})`).join(' · '):'–'}</td>
