@@ -136,7 +136,7 @@ function apiTemporadas() {
     var a = Math.min(ix.ut, ix.season), b = Math.max(ix.ut, ix.season);
     h.getRange(2, a + 1, last - 1, b - a + 1).getValues().forEach(function (r) {
       var ut = r[ix.ut - a], se = r[ix.season - a];
-      if (!ut || !se) return;
+      if (!ut || !se || isNaN(+se)) return; // «base» = carga inicial sin temporada: no se ofrece
       var k = (+ut) + '|' + (+se);
       cnt[k] = (cnt[k] || 0) + 1;
     });
